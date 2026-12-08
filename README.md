@@ -28,6 +28,11 @@ Le prof règle la partie, choisit des notions dans le programme de son niveau, v
   <img src="readme-eleve.png" alt="Sur le téléphone : temps de lecture, réponse, guirlande de fin" width="760">
 </p>
 
+## Nouveautés de la version 4.2
+
+- **Colonne des joueurs au tableau** : tous les prénoms connectés s’affichent dès la question, **en gris**, et **s’allument** à l’arrivée de leur réponse (sans révéler si elle est juste). En Duel direct, seuls les deux champions sont listés.
+- **Correction** : « Lequel de ces nombres… » (diviseurs, nombres premiers) n’est plus proposé en saisie libre, où la liste des nombres n’apparaissait pas.
+
 ## Nouveautés de la version 4.1
 
 - **Accueil à quatre cartes** de même style et de couleurs distinctes : Je suis prof, Je suis élève, Révisions, Mêlée entre élèves.

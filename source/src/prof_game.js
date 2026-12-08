@@ -45,25 +45,51 @@ function countdown(cb){
   }
   step();
 }
-/* ─── colonne en direct : les prénoms s’empilent à mesure que les réponses arrivent ─── */
-function liveReset(){$("gl-list").innerHTML="";$("g-live").classList.remove("lit","two");liveCount();}
+/* ─── colonne en direct (v4.2) : tous les joueurs connectés sont listés en gris dès l’affichage de la question ;
+       leur prénom « s’allume » (et la pastille s’éclaire) au moment où leur réponse arrive, sans dévoiler la justesse ─── */
+function liveReset(){$("gl-list").innerHTML="";$("g-live").classList.remove("lit","two","three");liveSync();}
+/* joueurs attendus pour la question en cours (duel direct : seulement les deux champions) */
+function liveWho(){
+  var qd=G&&G.qs[G.i],ps=online();
+  if(qd&&qd.dd)ps=ps.filter(function(p){return qd.dd.ch.indexOf(p.id)>=0;});
+  return ps;
+}
+function liveTeam(p){return G.mode==="duel"&&p.team>=0&&p.team<TEAMS.length?TEAMS[p.team]:null;}
+function liveItem(p,on){
+  var T=liveTeam(p),li=document.createElement("li");
+  li.setAttribute("data-id",p.id);li.className=on?"on":"wait";
+  if(T){li.style.setProperty("--tc",T.d);li.style.setProperty("--tl",T.l);}
+  li.innerHTML="<i></i><span>"+esc(p.p)+"</span>";return li;
+}
+/* met la liste à jour : ajoute les nouveaux connecté(e)s (en gris), retire les parti(e)s qui n’ont pas répondu, garde l’ordre alphabétique */
+function liveSync(){
+  if(!G)return;
+  var ul=$("gl-list"),want={},byId={};
+  liveWho().forEach(function(p){want[p.id]=p;});
+  $$("#gl-list li").forEach(function(li){
+    var id=li.getAttribute("data-id");byId[id]=li;
+    if(!want[id]&&!li.classList.contains("on"))li.remove();
+  });
+  Object.keys(want).forEach(function(id){if(!byId[id])ul.appendChild(liveItem(want[id],!!(G.ans&&G.ans[id])));});
+  var lis=$$("#gl-list li");
+  lis.sort(function(a,b){return a.textContent.localeCompare(b.textContent,"fr");}).forEach(function(li){ul.appendChild(li);});
+  liveCount();
+}
 function liveCount(){
   if(!G)return;
-  var n=Object.keys(G.ans||{}).length,on=online().length;
+  var n=Object.keys(G.ans||{}).length,on=online().length,tot=$$("#gl-list li").length;
   $("gl-n").textContent=n;$("gl-t").textContent=(n>1?"réponses":"réponse")+" sur "+on;
-  $("g-live").classList.toggle("lit",n>0);$("g-live").classList.toggle("two",n>14);
+  $("g-live").classList.toggle("lit",n>0);$("g-live").classList.toggle("two",tot>12);$("g-live").classList.toggle("three",tot>24);
 }
 function liveAdd(p){
-  var T=G.mode==="duel"&&p.team>=0&&p.team<TEAMS.length?TEAMS[p.team]:null,li=document.createElement("li");
-  li.setAttribute("data-id",p.id);
-  if(T){li.style.setProperty("--tc",T.d);li.style.setProperty("--tl",T.l);}
-  li.innerHTML="<i></i><span>"+esc(p.p)+"</span>";
-  $("gl-list").appendChild(li);liveCount();
-  var box=$("g-live");if(box.scrollHeight>box.clientHeight)box.scrollTop=box.scrollHeight;
+  var li=null;$$("#gl-list li").forEach(function(x){if(x.getAttribute("data-id")===p.id)li=x;});
+  if(!li){li=liveItem(p,true);$("gl-list").appendChild(li);}
+  li.classList.remove("wait");li.classList.add("on");
+  liveSync();
 }
 function liveReveal(){
   if(P.names===false)return;
-  $$("#gl-list li").forEach(function(li){var a=G.ans[li.getAttribute("data-id")];if(!a)return;li.classList.add(a.ok?"ok":a.part>0?"pa":"ko");});
+  $$("#gl-list li.on").forEach(function(li){var a=G.ans[li.getAttribute("data-id")];if(!a)return;li.classList.add(a.ok?"ok":a.part>0?"pa":"ko");});
 }
 function nextQuestion(){
   if(!G||G.phase==="end"||G.phase==="lobby")return;
@@ -109,7 +135,7 @@ function tick(){
   if(rem<=0)reveal();
 }
 function updateAnswered(){
-  hostIndicator();liveCount();
+  hostIndicator();if(G&&G.phase==="q")liveSync();else liveCount();
   if(G&&$("g-players"))$("g-players").innerHTML=ICO.users+"Joueurs ("+online().length+")";
   if(!G||(G.phase!=="q"&&G.phase!=="rv"))return;
   var on=expected(),n=on.filter(function(p){return G.ans[p.id];}).length;

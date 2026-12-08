@@ -407,7 +407,7 @@ mark{background:var(--bulb-l);color:inherit;border-radius:3px;padding:0 .1em}
    Les textes français utilisent l’apostrophe typographique ’.
 ═══════════════════════════════════════════════════════════════ */
 "use strict";
-var FM_VERSION="4.1";
+var FM_VERSION="4.2";
 function $(id){return document.getElementById(id);}
 function $$(sel,root){return [].slice.call((root||document).querySelectorAll(sel));}
 function esc(s){return String(s===undefined||s===null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
@@ -3688,8 +3688,8 @@ reg("exp_log",["term"],C_FN,"Exponentielles et logarithme décimal",["exponentie
 reg("diviseurs",["3pm","cap"],C_CALC,"Multiples, diviseurs, nombres premiers",["diviseur","multiple","nombre premier","divisibilité","décomposition"],2,function(r){
   var t=rnd(r,0,5);
   if(t===0){var n=pick(r,[36,48,60,72,84,90,96]),ds=[],nd=[];for(var i=5;i<n;i++){if(n%i===0)ds.push(i);else nd.push(i);}var ok=pick(r,ds.filter(function(x){return x<n/2+1;}));
-    return Q(r,"Lequel de ces nombres est un diviseur de "+n+" ?",ok,pickN(r,nd.filter(function(x){return x<n/2&&x>4;}),3).map(function(x){return [x,"calc"];}),{d:0},M(n+" = "+ok+" \\times "+(n/ok))+" : "+ok+" divise "+n+".");}
-  if(t===1){var p=pick(r,[17,19,23,29,31,37,41,43]);return Q(r,"Lequel de ces nombres est premier ?",p,pickN(r,[21,27,33,39,49,51,57,91,15,35,77],3).map(function(x){return [x,"conf"];}),{d:0},
+    return Q(r,"Lequel de ces nombres est un diviseur de "+n+" ?",ok,pickN(r,nd.filter(function(x){return x<n/2&&x>4;}),3).map(function(x){return [x,"calc"];}),{d:0,F:1},M(n+" = "+ok+" \\times "+(n/ok))+" : "+ok+" divise "+n+".");}
+  if(t===1){var p=pick(r,[17,19,23,29,31,37,41,43]);return Q(r,"Lequel de ces nombres est premier ?",p,pickN(r,[21,27,33,39,49,51,57,91,15,35,77],3).map(function(x){return [x,"conf"];}),{d:0,F:1},
     p+" n’a que deux diviseurs : 1 et lui-même. Les autres se décomposent (ex. 51 = 3 × 17, 91 = 7 × 13).");}
   if(t===2){var d=pick(r,[3,9]),base=rnd(r,1000,9999),ok2=r()<0.5,n2=ok2?base-base%d:base-base%d+pick(r,[1,2]);var s=String(n2).split("").reduce(function(a,c){return a+(+c);},0);
     return VF(r,f(n2,0)+" est divisible par "+d+".",n2%d===0,"Somme des chiffres : "+String(n2).split("").join(" + ")+" = "+s+(s%d===0?", divisible par "+d+" : vrai.":", pas divisible par "+d+" : faux."));}

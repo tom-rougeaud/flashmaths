@@ -585,6 +585,7 @@ body.v-mob .lobby{grid-template-columns:1fr}
 .g-live.lit .gl-bulb{background:var(--bulb);box-shadow:0 0 14px 3px var(--glow)}
 .gl-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.3rem}
 .g-live.two .gl-list{display:grid;grid-template-columns:1fr 1fr;gap:.3rem}
+.g-live.three .gl-list{display:grid;gap:.3rem}
 .gl-list li{display:flex;align-items:center;gap:.45rem;padding:.32rem .55rem .32rem .4rem;border-radius:10px;background:var(--tl,#F3F2FC);font-weight:900;font-size:1.02rem;color:var(--tc,var(--ink));animation:glin .45s ease-out both;min-width:0}
 .gl-list li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gl-list li i{width:.85rem;height:.85rem;border-radius:50%;flex:none;background:var(--bulb);box-shadow:0 0 8px 2px var(--glow)}
@@ -592,6 +593,12 @@ body.v-mob .lobby{grid-template-columns:1fr}
 .gl-list li.ko{opacity:.55}.gl-list li.ko i{background:#C9CBDA;box-shadow:none}
 .gl-list li.pa i{background:var(--sun);box-shadow:none}
 .g-live.two .gl-list li{font-size:.88rem}
+.g-live.three .gl-list{grid-template-columns:1fr 1fr 1fr}.g-live.three .gl-list li{font-size:.78rem;padding:.25rem .4rem .25rem .3rem}
+/* joueur connecté qui n’a pas encore répondu : grisé, pastille éteinte */
+.gl-list li.wait{background:var(--soft);color:var(--ink3);transition:background .25s,color .25s}
+.gl-list li.wait i{background:var(--line2);box-shadow:none}
+.gl-list li.on{animation:glon .35s ease-out}
+@keyframes glon{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
 @keyframes glin{0%{transform:translateX(18px);opacity:0}100%{transform:none;opacity:1}}
 body.v-mob .g-stage{grid-template-columns:1fr;grid-template-areas:"q" "live" "scene"}
 body.v-mob .g-live{position:static;max-height:none;padding:.6rem;min-height:0}
@@ -3629,7 +3636,7 @@ var qrcode = function() {
    Les textes français utilisent l’apostrophe typographique ’.
 ═══════════════════════════════════════════════════════════════ */
 "use strict";
-var FM_VERSION="4.1";
+var FM_VERSION="4.2";
 function $(id){return document.getElementById(id);}
 function $$(sel,root){return [].slice.call((root||document).querySelectorAll(sel));}
 function esc(s){return String(s===undefined||s===null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
@@ -7088,8 +7095,8 @@ reg("exp_log",["term"],C_FN,"Exponentielles et logarithme décimal",["exponentie
 reg("diviseurs",["3pm","cap"],C_CALC,"Multiples, diviseurs, nombres premiers",["diviseur","multiple","nombre premier","divisibilité","décomposition"],2,function(r){
   var t=rnd(r,0,5);
   if(t===0){var n=pick(r,[36,48,60,72,84,90,96]),ds=[],nd=[];for(var i=5;i<n;i++){if(n%i===0)ds.push(i);else nd.push(i);}var ok=pick(r,ds.filter(function(x){return x<n/2+1;}));
-    return Q(r,"Lequel de ces nombres est un diviseur de "+n+" ?",ok,pickN(r,nd.filter(function(x){return x<n/2&&x>4;}),3).map(function(x){return [x,"calc"];}),{d:0},M(n+" = "+ok+" \\times "+(n/ok))+" : "+ok+" divise "+n+".");}
-  if(t===1){var p=pick(r,[17,19,23,29,31,37,41,43]);return Q(r,"Lequel de ces nombres est premier ?",p,pickN(r,[21,27,33,39,49,51,57,91,15,35,77],3).map(function(x){return [x,"conf"];}),{d:0},
+    return Q(r,"Lequel de ces nombres est un diviseur de "+n+" ?",ok,pickN(r,nd.filter(function(x){return x<n/2&&x>4;}),3).map(function(x){return [x,"calc"];}),{d:0,F:1},M(n+" = "+ok+" \\times "+(n/ok))+" : "+ok+" divise "+n+".");}
+  if(t===1){var p=pick(r,[17,19,23,29,31,37,41,43]);return Q(r,"Lequel de ces nombres est premier ?",p,pickN(r,[21,27,33,39,49,51,57,91,15,35,77],3).map(function(x){return [x,"conf"];}),{d:0,F:1},
     p+" n’a que deux diviseurs : 1 et lui-même. Les autres se décomposent (ex. 51 = 3 × 17, 91 = 7 × 13).");}
   if(t===2){var d=pick(r,[3,9]),base=rnd(r,1000,9999),ok2=r()<0.5,n2=ok2?base-base%d:base-base%d+pick(r,[1,2]);var s=String(n2).split("").reduce(function(a,c){return a+(+c);},0);
     return VF(r,f(n2,0)+" est divisible par "+d+".",n2%d===0,"Somme des chiffres : "+String(n2).split("").join(" + ")+" = "+s+(s%d===0?", divisible par "+d+" : vrai.":", pas divisible par "+d+" : faux."));}
@@ -9079,25 +9086,51 @@ function countdown(cb){
   }
   step();
 }
-/* ─── colonne en direct : les prénoms s’empilent à mesure que les réponses arrivent ─── */
-function liveReset(){$("gl-list").innerHTML="";$("g-live").classList.remove("lit","two");liveCount();}
+/* ─── colonne en direct (v4.2) : tous les joueurs connectés sont listés en gris dès l’affichage de la question ;
+       leur prénom « s’allume » (et la pastille s’éclaire) au moment où leur réponse arrive, sans dévoiler la justesse ─── */
+function liveReset(){$("gl-list").innerHTML="";$("g-live").classList.remove("lit","two","three");liveSync();}
+/* joueurs attendus pour la question en cours (duel direct : seulement les deux champions) */
+function liveWho(){
+  var qd=G&&G.qs[G.i],ps=online();
+  if(qd&&qd.dd)ps=ps.filter(function(p){return qd.dd.ch.indexOf(p.id)>=0;});
+  return ps;
+}
+function liveTeam(p){return G.mode==="duel"&&p.team>=0&&p.team<TEAMS.length?TEAMS[p.team]:null;}
+function liveItem(p,on){
+  var T=liveTeam(p),li=document.createElement("li");
+  li.setAttribute("data-id",p.id);li.className=on?"on":"wait";
+  if(T){li.style.setProperty("--tc",T.d);li.style.setProperty("--tl",T.l);}
+  li.innerHTML="<i></i><span>"+esc(p.p)+"</span>";return li;
+}
+/* met la liste à jour : ajoute les nouveaux connecté(e)s (en gris), retire les parti(e)s qui n’ont pas répondu, garde l’ordre alphabétique */
+function liveSync(){
+  if(!G)return;
+  var ul=$("gl-list"),want={},byId={};
+  liveWho().forEach(function(p){want[p.id]=p;});
+  $$("#gl-list li").forEach(function(li){
+    var id=li.getAttribute("data-id");byId[id]=li;
+    if(!want[id]&&!li.classList.contains("on"))li.remove();
+  });
+  Object.keys(want).forEach(function(id){if(!byId[id])ul.appendChild(liveItem(want[id],!!(G.ans&&G.ans[id])));});
+  var lis=$$("#gl-list li");
+  lis.sort(function(a,b){return a.textContent.localeCompare(b.textContent,"fr");}).forEach(function(li){ul.appendChild(li);});
+  liveCount();
+}
 function liveCount(){
   if(!G)return;
-  var n=Object.keys(G.ans||{}).length,on=online().length;
+  var n=Object.keys(G.ans||{}).length,on=online().length,tot=$$("#gl-list li").length;
   $("gl-n").textContent=n;$("gl-t").textContent=(n>1?"réponses":"réponse")+" sur "+on;
-  $("g-live").classList.toggle("lit",n>0);$("g-live").classList.toggle("two",n>14);
+  $("g-live").classList.toggle("lit",n>0);$("g-live").classList.toggle("two",tot>12);$("g-live").classList.toggle("three",tot>24);
 }
 function liveAdd(p){
-  var T=G.mode==="duel"&&p.team>=0&&p.team<TEAMS.length?TEAMS[p.team]:null,li=document.createElement("li");
-  li.setAttribute("data-id",p.id);
-  if(T){li.style.setProperty("--tc",T.d);li.style.setProperty("--tl",T.l);}
-  li.innerHTML="<i></i><span>"+esc(p.p)+"</span>";
-  $("gl-list").appendChild(li);liveCount();
-  var box=$("g-live");if(box.scrollHeight>box.clientHeight)box.scrollTop=box.scrollHeight;
+  var li=null;$$("#gl-list li").forEach(function(x){if(x.getAttribute("data-id")===p.id)li=x;});
+  if(!li){li=liveItem(p,true);$("gl-list").appendChild(li);}
+  li.classList.remove("wait");li.classList.add("on");
+  liveSync();
 }
 function liveReveal(){
   if(P.names===false)return;
-  $$("#gl-list li").forEach(function(li){var a=G.ans[li.getAttribute("data-id")];if(!a)return;li.classList.add(a.ok?"ok":a.part>0?"pa":"ko");});
+  $$("#gl-list li.on").forEach(function(li){var a=G.ans[li.getAttribute("data-id")];if(!a)return;li.classList.add(a.ok?"ok":a.part>0?"pa":"ko");});
 }
 function nextQuestion(){
   if(!G||G.phase==="end"||G.phase==="lobby")return;
@@ -9143,7 +9176,7 @@ function tick(){
   if(rem<=0)reveal();
 }
 function updateAnswered(){
-  hostIndicator();liveCount();
+  hostIndicator();if(G&&G.phase==="q")liveSync();else liveCount();
   if(G&&$("g-players"))$("g-players").innerHTML=ICO.users+"Joueurs ("+online().length+")";
   if(!G||(G.phase!=="q"&&G.phase!=="rv"))return;
   var on=expected(),n=on.filter(function(p){return G.ans[p.id];}).length;
